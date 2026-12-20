@@ -12,10 +12,13 @@ export function rng(seed) { let a = seed >>> 0; const u = () => { a = (a + 0x6D2
 
 /** 벽 격자 */
 export class World {
-  constructor(W, H, res = 0.05) { this.W = W; this.H = H; this.res = res; this.w = Math.ceil(W / res); this.h = Math.ceil(H / res); this.occ = new Uint8Array(this.w * this.h); this.slip = []; }
+  constructor(W, H, res = 0.05) { this.W = W; this.H = H; this.res = res; this.w = Math.ceil(W / res); this.h = Math.ceil(H / res); this.occ = new Uint8Array(this.w * this.h); this.slip = []; this.people = []; }
   solid(x, y) { const i = Math.floor(x / this.res), j = Math.floor(y / this.res); return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.occ[j * this.w + i]; }
   rect(x0, y0, x1, y1) { const r = this.res; for (let j = Math.max(0, Math.floor(y0 / r)); j < Math.min(this.h, Math.ceil(y1 / r)); j++) for (let i = Math.max(0, Math.floor(x0 / r)); i < Math.min(this.w, Math.ceil(x1 / r)); i++) this.occ[j * this.w + i] = 1; }
-  ray(x, y, a, max) { // 격자 칸을 하나씩 지나가며 벽을 찾는다
+  /** 시각 t에 사람이 서 있는 곳: 두 점 사이를 오간다 */
+  crowd(t) { return this.now = this.people.map(([x0, y0, x1, y1, v, o]) => { const L = Math.hypot(x1 - x0, y1 - y0), d = (t * v + o) % (2 * L), k = d < L ? d : 2 * L - d, s = d < L ? 1 : -1; return { x: x0 + (x1 - x0) * k / L, y: y0 + (y1 - y0) * k / L, a: Math.atan2((y1 - y0) * s, (x1 - x0) * s), d: t * v }; }); }
+  ray(x, y, a, max) { const d = this.wall(x, y, a, max); if (!this.now?.length) return d; let b = d; const c = Math.cos(a), s = Math.sin(a); this.hitMan = false; for (const p of this.now) { const u = p.x - x, v = p.y - y, t = u * c + v * s, q = u * u + v * v - t * t; if (t > 0 && q < 0.0484) { const r = t - Math.sqrt(0.0484 - q); if (r < b && r < max) { b = r; this.hitMan = true; } } } return b; }
+  wall(x, y, a, max) { // 격자 칸을 하나씩 지나가며 벽을 찾는다
     const r = this.res, dx = Math.cos(a), dy = Math.sin(a); let i = Math.floor(x / r), j = Math.floor(y / r); const si = dx > 0 ? 1 : -1, sj = dy > 0 ? 1 : -1, ti = Math.abs(r / dx), tj = Math.abs(r / dy);
     let a1 = Math.abs(((dx > 0 ? i + 1 : i) * r - x) / dx), b1 = Math.abs(((dy > 0 ? j + 1 : j) * r - y) / dy), d = 0;
     while (d < max) { if (a1 < b1) { d = a1; a1 += ti; i += si; } else { d = b1; b1 += tj; j += sj; } if (i < 0 || j < 0 || i >= this.w || j >= this.h) return Infinity; if (this.occ[j * this.w + i]) return d < max ? d : Infinity; }
@@ -82,14 +85,14 @@ function resample(p, gap = 0.25) {
   return o;
 }
 
-export const DEFAULTS = { beams: 180, range: 14, rangeNoise: 0.02, slip: 3, bias: 4, match: true, loop: true, seed: 7 };
+export const DEFAULTS = { beams: 180, range: 14, rangeNoise: 0.02, slip: 3, bias: 4, odoNoise: 2, gyroNoise: 0.23, hz: 5, match: true, loop: true, seed: 7 };
 
 export class Sim {
   constructor(world, path, opt = {}) { this.world = world; this.path = resample(path); this.opt = { ...DEFAULTS, ...opt }; this.reset(); }
   reset() {
     const p = this.path, a = Math.atan2(p[7] - p[1], p[6] - p[0]); this.r = rng(this.opt.seed); this.t = 0; this.dist = 0; this.seg = 0; this.done = false; this.v = 0; this.om = 0;
     this.truth = [p[0], p[1], a]; this.D = this.truth.slice(); this.F = this.truth.slice(); this.G = this.truth.slice(); this.odo = [0, 0, 0];
-    this.keys = []; this.edges = []; this.loops = []; this.fmap = new WallMap(); this.err = []; this.trail = { truth: [...this.truth], D: [...this.D], F: [...this.F] }; this.scan = null; this.acc = 0; this.events = [];
+    this.keys = []; this.edges = []; this.loops = []; this.fmap = new WallMap(); this.err = []; this.trail = { truth: [...this.truth], D: [...this.D], F: [...this.F] }; this.scan = null; this.acc = 0; this.events = []; this.sq = { D: 0, F: 0, G: 0, n: 0 }; this.ms = { D: 0, F: 0, G: 0 }; this.scans = 0; this.tries = []; this.seen = new Set();
     this.sense(); this.keyframe();
   }
   /** dt 초만큼 진행. drive가 있으면 사용자가 몰고(v, w), 없으면 정해진 길을 따라간다 */
@@ -106,11 +109,12 @@ export class Sim {
     this.v += Math.max(-3 * dt, Math.min(3 * dt, v - this.v)); this.om = w;
     const a = T[2] + w * dt / 2, nx = T[0] + this.v * dt * Math.cos(a), ny = T[1] + this.v * dt * Math.sin(a); if (!drive || this.world.free(nx, ny)) { this.dist += Math.abs(this.v) * dt; T[0] = nx; T[1] = ny; } else this.v = 0; T[2] = wrap(T[2] + w * dt);
     // 로봇이 느끼는 값: 발이 미끄러져 실제보다 길게 세고, 회전 센서는 조금씩 치우친다
-    const sl = this.opt.slip / 100 + this.world.slipAt(T[0], T[1]), vm = this.v * (1 + sl) + 0.02 * Math.abs(this.v) * this.r.n() * Math.sqrt(0.05 / dt), wm = w + this.opt.bias * Math.PI / 180 / 60 + 0.004 * this.r.n() * Math.sqrt(0.05 / dt) * (Math.abs(this.v) > 0.02 || w ? 1 : 0.2);
+    const sl = this.opt.slip / 100 + this.world.slipAt(T[0], T[1]), vm = this.v * (1 + sl) + this.opt.odoNoise / 100 * Math.abs(this.v) * this.r.n() * Math.sqrt(0.05 / dt), wm = w + this.opt.bias * Math.PI / 180 / 60 + this.opt.gyroNoise * Math.PI / 180 * this.r.n() * Math.sqrt(0.05 / dt) * (Math.abs(this.v) > 0.02 || w ? 1 : 0.2);
     const still = Math.abs(this.v) < 1e-3 && !w; const d = still ? [0, 0, 0] : [vm * dt * Math.cos(wm * dt / 2), vm * dt * Math.sin(wm * dt / 2), wm * dt]; this.D = mul(this.D, d); this.odo = mul(this.odo, d);
-    this.t += dt; this.acc += dt; if (this.acc >= 0.2) { this.acc = 0; this.sense(); this.update(); }
+    this.t += dt; this.acc += dt; if (this.acc >= 1 / this.opt.hz - 1e-6) { this.acc = 0; this.sense(); this.update(); }
   }
   sense() { // 한 바퀴 스캔: [x, y, 법선x, 법선y] 로봇 기준
+    this.world.crowd(this.t); this.scans++;
     const { beams: N, range, rangeNoise } = this.opt, T = this.truth, d = new Float64Array(N), hit = [], S = [];
     for (let i = 0; i < N; i++) { const r = this.world.ray(T[0], T[1], T[2] + i * 2 * Math.PI / N, range); d[i] = r === Infinity ? Infinity : r + rangeNoise * this.r.n(); }
     const X = i => d[i] * Math.cos(i * 2 * Math.PI / N), Y = i => d[i] * Math.sin(i * 2 * Math.PI / N);
@@ -122,12 +126,12 @@ export class Sim {
     const o = this.odo; this.odo = [0, 0, 0]; const { S } = this.scan, pr = [0.02 + 0.06 * Math.hypot(o[0], o[1]), 0.006 + 0.05 * Math.abs(o[2])];
     this.F = mul(this.F, o); this.G = mul(this.G, o);
     if (this.opt.match) {
-      this.F = align(S, this.fmap, this.F, { prior: pr }).T;
-      this.G = align(S, this.local(), this.G, { prior: pr }).T;
+      const t0 = performance.now(); this.F = align(S, this.fmap, this.F, { prior: pr }).T; const t1 = performance.now();
+      this.G = align(S, this.local(), this.G, { prior: pr }).T; const t2 = performance.now(); this.ms.F += (t1 - t0 - this.ms.F) * 0.1; this.ms.G += (t2 - t1 - this.ms.G) * 0.1;
     }
     const k = this.keys.at(-1), m = between(k.G, this.G); if (Math.hypot(m[0], m[1]) > 1 || Math.abs(m[2]) > 0.5) this.keyframe();
     for (const n of ['truth', 'D', 'F']) this.trail[n].push(...this[n]);
-    const E = p => Math.hypot(p[0] - this.truth[0], p[1] - this.truth[1]); this.err.push(this.t, E(this.D), E(this.F), E(this.G));
+    const E = p => Math.hypot(p[0] - this.truth[0], p[1] - this.truth[1]); this.err.push(this.t, E(this.D), E(this.F), E(this.G)); for (const k of ['D', 'F', 'G']) this.sq[k] += E(this[k]) ** 2; this.sq.n++; const H = this.scan.hit, c = Math.cos(this.truth[2]), s = Math.sin(this.truth[2]); for (let i = 0; i < H.length; i += 6) { const x = c * H[i] - s * H[i + 1], y = s * H[i] + c * H[i + 1], L = Math.hypot(x, y); for (let d = 0; d < L; d += 0.4) this.seen.add(Math.round((this.truth[0] + x * d / L) * 2.5) * 4096 + Math.round((this.truth[1] + y * d / L) * 2.5)); }
   }
   local() { // 최근 키프레임 12장, 그리고 되돌아온 뒤에는 근처의 옛 키프레임까지 써서 맞춘다
     if (this.lmAt === this.keys.length && this.lm) return this.lm; const m = new WallMap(), n = this.keys.length, j = this.loops.length ? this.loops.at(-1).i + 12 : 0;
@@ -140,11 +144,12 @@ export class Sim {
   }
   tryLoop(i) {
     const K = this.keys[i]; if (this.loops.length && i - this.loops.at(-1).j < 8) return; let b = -1, bd = 7; for (let k = 0; k < i - 25; k++) { const d = Math.hypot(this.keys[k].G[0] - K.G[0], this.keys[k].G[1] - K.G[1]); if (d < bd) { bd = d; b = k; } } if (b < 0) return;
+    const t0 = performance.now(), note = why => { const q = this.tries.at(-1); if (why !== 'ok' && q?.why === why && this.t - q.t < 6) return; this.tries.push({ t: this.t, why }); };
     const A = this.keys[b].G, m = new WallMap(); for (let k = Math.max(0, b - 6); k <= Math.min(i - 20, b + 6); k++) m.addScan(this.keys[k].S, this.keys[k].G);
     // 여러 출발점에서 맞춰 보고 가장 잘 맞는 결과를 고른다
     let best = null; const few = K.S.filter((_, q) => ((q / 4) | 0) % 3 === 0);
     for (const dx of [0, -1, 1, -2, 2, -3, 3]) for (const dy of [0, -1, 1, -2, 2, -3, 3]) for (const a of [0, -0.12, 0.12]) { const r = align(few, m, [K.G[0] + dx, K.G[1] + dy, K.G[2] + a], { iters: 10, gate: 0.6 }); if (r.n < 20) continue; const sc = r.ratio - r.rms * 2; if (!best || sc > best.sc) best = { ...r, sc }; }
-    if (!best) return; const r = align(K.S, m, best.T, { iters: 12, gate: 0.3 }); if (r.ratio < 0.72 || r.rms > 0.05 || r.weak < 0.06) return;
+    if (!best) return note('few'); const r = align(K.S, m, best.T, { iters: 12, gate: 0.3 }); if (r.ratio < 0.72) return note('few'); if (r.rms > 0.05) return note('poor'); if (r.weak < 0.06) return note('weak'); note('ok');
     const jump = Math.hypot(r.T[0] - K.G[0], r.T[1] - K.G[1]); this.edges.push({ i: b, j: i, z: between(A, r.T), wx: 20000, wy: 20000, wr: 1e6 });
     const P = optimize(this.keys.map(k => k.G), this.edges); const last = P[i], rel = between(K.G, this.G); this.keys.forEach((k, q) => { k.G0 = k.G; k.G = P[q]; }); this.G = mul(last, rel); this.lm = null; this.loops.push({ i: b, j: i, jump, t: this.t }); this.events.push({ type: 'loop', jump, t: this.t });
   }
@@ -161,6 +166,21 @@ export function ringWorld() {
   w.slip = [[12, y1 - c, 34, y1, 0.09]];
   const m = c / 2, P = [], cor = [[x0 + m, y0 + m], [x1 - m, y0 + m], [x1 - m, y1 - m], [x0 + m, y1 - m]], pts = [[9, y0 + m], cor[1], cor[2], cor[3], cor[0], [27, y0 + m]];
   for (let i = 0; i < pts.length - 1; i++) { const [p, q] = [pts[i], pts[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 0.3); for (let k = 0; k < n; k++) P.push(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n); }
+  return { world: w, rects: R, path: P, W, H };
+}
+
+/** ㄱ자 복도. 끝까지 갔다가 같은 길로 돌아온다 */
+export function cornerWorld() {
+  const W = 34, H = 25, w = new World(W, H), R = [], add = (a, b, d, e) => { R.push([a, b, d, e]); w.rect(a, b, d, e); }, t = 0.2; add(3 - t, 3 - t, 30 + t, 3); add(3 - t, 3, 3, 5.8); add(3 - t, 5.8, 27.2, 5.8 + t); add(27.2 - t, 5.8, 27.2, 22); add(30, 3, 30 + t, 22); add(27.2 - t, 22, 30 + t, 22 + t);
+  for (const [x, y, p, q] of [[8, 3, 8.9, 3.28], [13.5, 5.5, 14.8, 5.8], [20, 3, 20.5, 3.45], [29.7, 10, 30, 11.4], [27.2, 15, 27.45, 16], [3, 4.2, 3.3, 5]]) add(x, y, p, q);
+  const P = [], pts = [[5, 4.4], [28.6, 4.4], [28.6, 20.4], [28.6, 4.4], [6, 4.4]]; for (let i = 0; i < pts.length - 1; i++) { const [p, q] = [pts[i], pts[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 0.3); for (let k = 0; k < n; k++) P.push(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n); }
+  return { world: w, rects: R, path: P, W, H };
+}
+/** 사람이 걷는 복도 */
+export function peopleWorld() {
+  const W = 34, H = 9.4, w = new World(W, H), R = [], add = (a, b, d, e) => { R.push([a, b, d, e]); w.rect(a, b, d, e); }, t = 0.2; add(3 - t, 3 - t, 31 + t, 3); add(3 - t, 6.4, 31 + t, 6.4 + t); add(3 - t, 3, 3, 6.4); add(31, 3, 31 + t, 6.4);
+  for (const [x, y, p, q] of [[5.5, 6.1, 6.5, 6.4], [8, 3, 9, 3.3], [10.5, 6.05, 11, 6.4], [13, 3, 13.5, 3.5], [15.5, 6.1, 16.6, 6.4], [18, 3, 18.5, 3.45], [20.5, 3, 21.5, 3.28], [22, 6, 22.5, 6.4], [25, 6.1, 26, 6.4], [27, 3, 28.2, 3.3], [30.7, 5, 31, 6]]) add(x, y, p, q);
+  w.people = [[9, 5.6, 29, 5.5, 0.9, 4], [27, 3.9, 7, 3.75, 0.7, 11]]; const P = []; for (const [a, b] of [[5, 29], [29, 6]]) { const n = 80; for (let k = 0; k < n; k++) P.push(a + (b - a) * k / n, 4.7); }
   return { world: w, rects: R, path: P, W, H };
 }
 

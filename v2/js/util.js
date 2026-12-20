@@ -1,4 +1,6 @@
 // 여러 화면이 함께 쓰는 작은 도구들
+import { T, lang } from './i18n.js';
+export { T, lang };
 export const $ = (s, e = document) => e.querySelector(s);
 export const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 export const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'text') n.textContent = v; else n.setAttribute(k, v === true ? '' : v); } n.append(...kids.filter(k => k != null)); return n; };
@@ -8,14 +10,18 @@ export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 export const bytes = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n >= 1e8 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1)) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
-export const num = n => n.toLocaleString('ko-KR');
-export const SITE = 'https://gorilla79.github.io/go2-3d-mapping/';
+export const num = n => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
+/** 이 사이트 폴더 바깥(저장소 뿌리)에 있는 웹용 원본 파일 */
+export const ROOT = '../';
 
 const cache = new Map();
 export const json = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw Error(`${u}: ${r.status}`); return r.json(); }).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
 export const maps = () => json('maps/index.json');
-export const algoName = m => m.algo;
-export const mapName = m => `${m.buildingName} ${m.floor.replace('F', '층')}`;
+export const floorName = m => lang === 'en' ? m.floor : m.floor.replace('F', '층');
+export const bldName = m => T(m.buildingName);
+export const mapName = m => `${bldName(m)} ${floorName(m)}`;
+export const content = f => `content/${lang}/${f}`;
+export const text = u => { const k = 't:' + u; if (!cache.has(k)) cache.set(k, fetch(u).then(r => { if (!r.ok) throw Error(`${u}: ${r.status}`); return r.text(); }).catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
 
 /** 지도 데이터 형식. 보통은 bin, 이진 파일을 올릴 수 없는 곳에서는 json(안에 base64) */
 export const FORMAT = document.querySelector('meta[name=map-format]')?.content || 'bin';
@@ -41,8 +47,8 @@ let toastT; export function toast(msg) { const t = $('#toast'); t.textContent = 
 /** 만든 파일 저장. 보통은 브라우저 내려받기, 클로드 미리보기 안에서는 그쪽 저장 기능을 쓴다 */
 export async function save(name, data, type = 'application/octet-stream') {
   const blob = data instanceof Blob ? data : new Blob([data], { type });
-  if (window.claude?.use) { const d = await window.claude.use('downloads').catch(() => null); if (d) { try { await d.save({ filename: name, data: blob }); toast(`${name} 저장됨`); } catch { toast('저장을 취소했습니다'); } return; } toast('이 미리보기에서는 파일을 저장할 수 없습니다'); return; }
-  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`${name} 저장됨`);
+  if (window.claude?.use) { const d = await window.claude.use('downloads').catch(() => null); if (d) { try { await d.save({ filename: name, data: blob }); toast(T`${name} 저장됨`); } catch { toast(T('저장을 취소했습니다')); } return; } toast(T('이 미리보기에서는 파일을 저장할 수 없습니다')); return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T`${name} 저장됨`);
 }
 
 /** 압축하지 않는 ZIP. 파일 두세 개를 묶을 때만 쓴다 */
@@ -64,4 +70,7 @@ export const polys = d => d.split('Z').filter(Boolean).map(p => p.slice(1).split
 export function choose(box, on, key = 'v') { const b = $$('[role=radio]', box), set = v => b.forEach(x => { const t = x.dataset[key] === String(v); x.setAttribute('aria-checked', t); x.tabIndex = t ? 0 : -1; }); box.addEventListener('click', e => { const x = e.target.closest('[role=radio]'); if (!x || x.disabled) return; set(x.dataset[key]); on(x.dataset[key]); }); set(b.find(x => x.getAttribute('aria-checked') === 'true')?.dataset[key]); return set; }
 /** 작은 도면 그림 */
 export const planPic = m => `<svg class="planpic" viewBox="0 0 ${m.size[0]} ${m.size[1]}" aria-hidden="true"><path class="r" fill-rule="evenodd" d="${m.room}"/><path class="w" fill-rule="evenodd" d="${m.walls}"/></svg>`;
-export const METHOD = { D: { name: '걸음만 세기', color: '#b06c00' }, F: { name: '벽에 맞추기', color: '#008f88' }, G: { name: '돌아온 곳 알아보기', color: '#3a57c9' } };
+export const METHOD = { D: { get name() { return T('걸음만 세기'); }, color: '#b06c00' }, F: { get name() { return T('벽에 맞추기'); }, color: '#008f88' }, G: { get name() { return T('돌아온 곳 알아보기'); }, color: '#3a57c9' } };
+export const FONT = '"Wanted Sans Variable",sans-serif';
+/** 이진 파일 하나를 통째로 읽는다 */
+export async function bin(u) { if (FORMAT === 'json') { const b = atob((await json(u.replace(/bin$/, 'json'))).base64), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return new DataView(a.buffer); } const r = await fetch(u); if (!r.ok) throw Error(`${u}: ${r.status}`); return new DataView(await r.arrayBuffer()); }
