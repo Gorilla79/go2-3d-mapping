@@ -11,7 +11,7 @@ export const NIGHT = lin('#0a1f27'), PAPER = lin('#ffffff');
 export const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 
 const post = `
-precision highp float; varying vec2 uv2; uniform sampler2D tC, tD, tB; uniform vec2 px; uniform float near, far, str, vig, rad, tone, expo, glow;
+precision highp float; varying vec2 uv2; uniform sampler2D tC, tD, tB; uniform vec2 px; uniform float near, far, str, vig, rad, tone, expo, glow, fade; uniform vec3 fb;
 float L(vec2 p){ float d=texture2D(tD,p).x; return d>=1. ? 0. : log2(2.*near*far/(far+near-(2.*d-1.)*(far-near))); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 vec3 oetf(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055, step(.0031308,c)); }
@@ -19,7 +19,7 @@ void main(){ vec4 c=texture2D(tC,uv2); float z=L(uv2), s=0.;
   if(z!=0. && str>0.){ for(int i=0;i<8;i++){ float k=float(i)*.7854+.39; vec2 o=vec2(cos(k),sin(k))*px*(i%2==0?rad:rad*2.2); float n=L(uv2+o); if(n!=0.) s+=max(0.,z-n); else s+=.004; } c.rgb*=max(.1,exp(-s*str)); }
   if(glow>0.) c.rgb+=texture2D(tB,uv2).rgb*glow;
   if(tone>0.) c.rgb=mix(c.rgb,aces(c.rgb*expo),tone);
-  vec2 q=uv2-.5; vec3 o=oetf(clamp(c.rgb,0.,1.)); if(tone>0.){ float l=dot(o,vec3(.3,.59,.11)); o=mix(vec3(l),o,1.14); o=mix(o,o*o*(3.-2.*o),.22); } o*=1.-vig*dot(q,q)*1.5; o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(o,1.); }`;
+  vec2 q=uv2-.5; vec3 o=oetf(clamp(c.rgb,0.,1.)); if(tone>0.){ float l=dot(o,vec3(.3,.59,.11)); o=mix(vec3(l),o,1.14); o=mix(o,o*o*(3.-2.*o),.22); } o=mix(fb,o,fade); o*=1.-vig*dot(q,q)*1.5; o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(o,1.); }`;
 const blurF = `precision highp float; varying vec2 uv2; uniform sampler2D tC; uniform vec2 d; uniform float th;
 void main(){ vec3 s=vec3(0.); float w=0.; for(int i=-4;i<=4;i++){ float k=exp(-float(i*i)/9.); vec3 c=texture2D(tC,uv2+d*float(i)).rgb; if(th>0.){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th,th*1.8,l); c=min(c,vec3(3.)); } s+=c*k; w+=k; } gl_FragColor=vec4(s/w,1.); }`;
 const vs = 'varying vec2 uv2; void main(){ uv2=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
@@ -36,7 +36,7 @@ export class View3 {
     this.canvas = canvas; const gl = this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping;
     this.half = gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float'); if (shadow) { gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; }
     this.scene = new THREE.Scene(); if (lit) this.scene.environment = studio(gl); this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 2000); this.cam.up.set(0, 0, 1); this.bg = lit && tone ? lin('#17404d') : NIGHT.clone(); this.shade = lit ? 0 : 1; this.vig = 0.75; this.glow = glow; this.dirty = true;
-    const v = x => ({ value: x }); this.p = { tC: v(null), tD: v(null), tB: v(null), px: v(new THREE.Vector2()), near: v(1), far: v(10), str: v(1), vig: v(0.6), rad: v(1.4), tone: v(tone), expo: v(0.5), glow: v(glow) };
+    const v = x => ({ value: x }); this.p = { tC: v(null), tD: v(null), tB: v(null), px: v(new THREE.Vector2()), near: v(1), far: v(10), str: v(1), vig: v(0.6), rad: v(1.4), tone: v(tone), expo: v(0.5), glow: v(glow), fade: v(1), fb: v(new THREE.Vector3(10 / 255, 31 / 255, 39 / 255)) };
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const quad = (fragmentShader, uniforms) => { const m = new THREE.Mesh(tri, new THREE.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader, depthTest: false, depthWrite: false })), s = new THREE.Scene(); m.frustumCulled = false; s.add(m); return s; };
     this.quad = quad(post, this.p); this.qc = new THREE.Camera(); if (glow) { this.bu = { tC: v(null), d: v(new THREE.Vector2()), th: v(0) }; this.bq = quad(blurF, this.bu); }
     if (orbit) { const c = this.ctl = new OrbitControls(this.cam, canvas); c.enableDamping = !calm; c.dampingFactor = 0.1; c.maxPolarAngle = 1.5; c.addEventListener('change', () => { this.dirty = true; }); }
@@ -45,7 +45,7 @@ export class View3 {
     // 그래픽 장치가 끊기면 기다렸다가 다시 만든다
     canvas.addEventListener('webglcontextlost', e => { if (this.dead) return; e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { if (this.dead) return; this.lost = false; if (lit) this.scene.environment = studio(gl); this.rt = null; this.resize(); });
     // 느린 기기에서는 움직이는 동안 해상도를 낮춘다
-    let last = 0, busy = false, slow = 0; const loop = t => { if (this.dead) return; requestAnimationFrame(loop); if (this.lost || !this.vis || !canvas.clientWidth) { last = t; busy = false; return; } const gap = t - last; if (busy && this.dirty && gap < 600) { slow = gap > 42 ? slow + 1 : Math.max(0, slow - 2); if (slow > 22 && this.q > 0.55) { this.q -= 0.2; slow = 0; this.resize(); } } busy = this.dirty; const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (this.ctl?.enabled) this.ctl.update(); if (this.fly) this.flyStep(dt); this.tick?.(t, dt); if (this.dirty) { this.dirty = false; this.render(); this.place(); this.after?.(); } }; requestAnimationFrame(loop);
+    let last = 0, busy = false, slow = 0; const loop = t => { if (this.dead) return; requestAnimationFrame(loop); if (this.lost || !this.vis || !canvas.clientWidth) { last = t; busy = false; return; } const gap = t - last; if (busy && this.dirty && gap < 600) { slow = gap > 42 ? slow + 1 : Math.max(0, slow - 2); if (slow > 22 && this.q > 0.65 && clamp(devicePixelRatio || 1, 1, 2) * this.q > 0.85) { this.q -= 0.2; slow = 0; this.resize(); } } busy = this.dirty; const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (this.ctl?.enabled) this.ctl.update(); if (this.fly) this.flyStep(dt); this.tick?.(t, dt); if (this.dirty) { this.dirty = false; this.render(); this.place(); this.after?.(); } }; requestAnimationFrame(loop);
   }
   dispose() { this.dead = true; this.ro.disconnect(); this.io.disconnect(); this.ctl?.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.b1?.dispose(); this.b2?.dispose(); this.gl.dispose(); this.gl.forceContextLoss(); }
   resize() {

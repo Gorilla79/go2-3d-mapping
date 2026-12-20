@@ -14,6 +14,7 @@
 | 색, 글자, 여백 | `css/style.css` (색은 맨 위 `:root`) |
 | 강의, 방법, 자료의 글 | `content/ko/*.html`, 영어는 `content/en/*.html` |
 | 단추와 안내 문장의 영어 | `js/en.js` (한국어 문장이 열쇠입니다) |
+| 로고 | 머리말은 `index.html`의 `.mk`, 탭 아이콘은 `figures/icon.svg`, 문서에 쓸 파일은 `figures/logo.svg`(밝은 바탕)와 `figures/logo-white.svg`(어두운 바탕) |
 | 저자, 인용 정보 | `content/ko/data-cite.html`, `content/en/data-cite.html` |
 | 용어집 | `content/ko/glossary.json`, `content/en/glossary.json` |
 

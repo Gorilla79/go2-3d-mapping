@@ -6,7 +6,7 @@ export { THREE, hasGL, NIGHT };
 
 const vert = `
 attribute vec3 a; attribute vec2 b; attribute float w;
-uniform vec3 uBox; uniform float uZ, uT, uCut, uSize, uScale, uMode, uMin, uNow, uLit, uGlow; uniform vec2 uBot, uOff;
+uniform vec3 uBox; uniform float uZ, uT, uCut, uSize, uScale, uMode, uMin, uNow, uLit, uGlow, uRad; uniform vec2 uBot, uOff;
 varying vec3 vC;
 float rnd(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 ramp(float h){
@@ -29,6 +29,7 @@ void main(){
   if(uGlow>0.){ float d = distance(p.xy+uOff, uBot); c += (vec3(.30,.16,.18)+c*.5)*exp(-d*d/26.)*uGlow; }
   vC = pow(clamp(mix(c, vec3(.06,.18,.22), smoothstep(.35,.8,uT)),0.,1.6), vec3(2.2));
   float keep = mix(1., wall*step(h,1.8)*step(.3,h), smoothstep(.1,.75,uT)) * (1.-smoothstep(.8,1.,uT));
+  float rr=distance(p.xy+uOff,uBot); if(uRad<900.) vC+=vec3(1.1,.1,.34)*exp(-(uRad-rr)*(uRad-rr)*5.); if(rr>uRad) { gl_Position=vec4(2.,2.,2.,1.); return; }
   if(h>uCut || rnd(float(gl_VertexID%65521))>=keep*1.0001) gl_Position = vec4(2.,2.,2.,1.);
 }`;
 const frag = `varying vec3 vC; void main(){ vec2 d=gl_PointCoord-.5; if(dot(d,d)>.26) discard; gl_FragColor=vec4(vC,1.); }`;
@@ -36,7 +37,7 @@ const frag = `varying vec3 vC; void main(){ vec2 d=gl_PointCoord-.5; if(dot(d,d)
 export class Stage extends View3 {
   constructor(canvas, { orbit = false, lit = false, glow = 0 } = {}) {
     super(canvas, { orbit, lit, tone: 0, glow }); const v = x => ({ value: x });
-    this.u = { uBox: v(new THREE.Vector3(1, 1, 10)), uZ: v(-3), uT: v(0), uCut: v(1.9), uSize: v(0.075), uScale: v(1), uMode: v(0), uMin: v(1.4), uNow: v(1), uLit: v(0), uGlow: v(0), uBot: v(new THREE.Vector2()), uOff: v(new THREE.Vector2()) };
+    this.u = { uBox: v(new THREE.Vector3(1, 1, 10)), uZ: v(-3), uT: v(0), uCut: v(1.9), uSize: v(0.075), uScale: v(1), uMode: v(0), uMin: v(1.4), uNow: v(1), uLit: v(0), uGlow: v(0), uRad: v(1e3), uBot: v(new THREE.Vector2()), uOff: v(new THREE.Vector2()) };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vert, fragmentShader: frag }); this.edl = 1; this.v0 = 0.75;
     this.morph = 0; this.az = -Math.PI / 2 - 0.5; this.azTop = -Math.PI / 2; this.tilt = 1.0; this.pad = [0.06, 0.1, 0.06, 0.1]; if (this.ctl) { this.ctl.minDistance = 2; this.ctl.maxDistance = 1500; this.ctl.zoomToCursor = true; } this.resize();
   }
@@ -76,7 +77,7 @@ export class Stage extends View3 {
   showRoad(on) { if (this.ribbon) { this.ribbon.visible = on; this.dirty = true; } }
   setMorph(t) { this.morph = t; this.pose(); }
   /** t에 따라 바닥에 눕히고 종이 색으로 바꾼다 */
-  melt(e) { this.u.uT.value = e; this.bg = NIGHT.clone().lerp(PAPER, THREE.MathUtils.smoothstep(e, 0.3, 0.9)); if (this.sheet) this.sheet.material.opacity = THREE.MathUtils.smoothstep(e, 0.62, 1); this.dirty = true; }
+  melt(e) { this.u.uT.value = e; this.bg = NIGHT.clone().lerp(PAPER, THREE.MathUtils.smoothstep(e, 0.34, 0.64)); if (this.sheet) this.sheet.material.opacity = THREE.MathUtils.smoothstep(e, 0.62, 1); this.dirty = true; }
   /** 건물이 화면에 꽉 차는 카메라 자리. phi 기울기, az 방위, fov, pad 여백(왼·위·오·아래) */
   fit(phi, az, fov, [pl, pt, pr, pb], zoom = 1) {
     const [W, H] = this.size, asp = this.cam.aspect, fx = 1 - pl - pr, fy = 1 - pt - pb, half = Math.tan(fov * Math.PI / 360), c = Math.cos(az), s = Math.sin(az), dir = [Math.sin(phi) * c, Math.sin(phi) * s, Math.cos(phi)], rt = [-s, c, 0], up = [-Math.cos(phi) * c, -Math.cos(phi) * s, Math.sin(phi)]; let D = 1;
