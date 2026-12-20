@@ -1,0 +1,28 @@
+// 다운로드 화면: 층(가로줄) × 형식(세로줄) 표에서 칸을 눌러 담는다
+import { $, $$, el, maps, json, mapName, planPic, bytes, choose, toast } from './util.js';
+import { Planner } from './planner.js';
+
+const COL = [['png', '2D 도면 그림', 'PNG'], ['svg', '2D 도면 벡터', 'SVG, 편집·인쇄'], ['dxf', '2D 캐드 도면', 'DXF'], ['nav', '로봇 주행 지도', 'PGM+YAML, Nav2'], ['npy', '3D 점 지도 원본', 'NPY'], ['npz', '걸은 길', 'NPZ'], ['zip', '전체 묶음', 'ZIP']];
+const USE = [['all', '모두 보기', []], ['doc', '문서나 발표에 넣기', ['png', 'svg']], ['cad', '캐드에서 열기', ['dxf', 'svg']], ['nav', '로봇 자율주행에 쓰기', ['nav']], ['ana', '점 지도 분석하기', ['npy', 'npz']], ['keep', '통째로 보관하기', ['zip']]];
+const MADE = ['png', 'svg', 'dxf', 'nav'];
+
+export async function init() {
+  const [M, F] = await Promise.all([maps(), json('maps/files.json')]), pick = new Map(); let pl = null;
+  const list = [...M].sort((a, b) => (a.building === 'info' ? 0 : a.building === 'eng' ? 1 : 2) - (b.building === 'info' ? 0 : b.building === 'eng' ? 1 : 2) || parseInt(a.floor) - parseInt(b.floor) || b.algo.localeCompare(a.algo));
+  $('#dl thead').innerHTML = `<tr><th>층</th>${COL.map(([k, a, b]) => `<th data-c="${k}">${a}<small>${b}</small></th>`).join('')}</tr>`; const tb = $('#dl tbody');
+  for (const m of list) { const f = F.find(x => x.id === m.id), tr = el('tr'), th = el('th', { scope: 'row' }); th.innerHTML = `<div class="rowh"><div><b>${mapName(m)}</b><span>${m.algo}</span></div>${planPic(m)}</div>`; tr.append(th);
+    for (const [k, name, sub] of COL) { const td = el('td', { 'data-c': k }), made = MADE.includes(k), d = f?.[k]; if (!made && !d) td.append(el('span', { class: 'none', 'aria-label': '없음', text: '–' })); else { const key = `${m.id}/${k}`, b = el('button', { class: 'cell', 'aria-pressed': 'false', 'data-l': name, 'aria-label': `${mapName(m)} ${m.algo} ${name} ${made ? sub : bytes(d.bytes)}` }, el('span', { text: made ? '만들어 받기' : bytes(d.bytes) })); if (made) b.firstChild.textContent = { png: 'PNG', svg: 'SVG', dxf: 'DXF', nav: 'Nav2' }[k]; b.addEventListener('click', () => { pick.has(key) ? pick.delete(key) : pick.set(key, { m, k, name, d }); b.setAttribute('aria-pressed', pick.has(key)); basket(); }); td.append(b); } tr.append(td); } tb.append(tr); }
+  $('#uses').innerHTML = USE.map(([k, t], i) => `<button role="radio" data-v="${k}" aria-checked="${!i}">${t}</button>`).join(''); choose($('#uses'), v => { const hot = USE.find(u => u[0] === v)[2]; $('#dl').classList.toggle('focus', hot.length > 0); $$('#dl [data-c]').forEach(c => { c.classList.toggle('dim', hot.length > 0 && !hot.includes(c.dataset.c)); c.classList.toggle('hot', hot.includes(c.dataset.c)); }); });
+  $('#whatInside').innerHTML = [['2D 도면 (PNG, SVG, DXF, PGM+YAML)', '누르는 순간 이 브라우저가 3D 지도에서 만들어 줍니다. 높이나 종이 색을 바꾸고 싶으면 지도 화면에서 저장하세요. PNG, SVG, DXF는 벽이 반듯하게 놓이도록 건물을 돌린 그림이고, PGM+YAML은 원래 지도 좌표 그대로라서 로봇 위치와 맞습니다.'], ['3D 점 지도 원본 (NPY)', 'NumPy 배열입니다. FAST-LIO는 x y z, LIO-SAM은 x y z r g b t zg 순서이고, zg는 로봇 높이를 뺀 높이입니다.'], ['걸은 길 (NPZ)', '정보관 4층만 있습니다. LIO-SAM이 추정한 시각과 위치 4,013개입니다.'], ['전체 묶음 (ZIP)', '점 지도 원본과 웹용 점 파일, 설명서, 체크섬, 이용 조건, 인용 정보가 들어 있습니다.']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+
+  function basket() { $('#bkLinks').hidden = true; const P = [...pick.values()], web = P.filter(p => p.d), sum = web.reduce((s, p) => s + p.d.bytes, 0), made = P.length - web.length; $('#basket').hidden = !P.length; if (!P.length) return; $('#bkN').textContent = P.length === 1 ? `${mapName(P[0].m)} ${P[0].name}` : `${P.length}개 담음`; $('#bkS').textContent = [web.length && `받을 용량 ${bytes(sum)}`, made && `도면 ${made}개는 여기서 만듭니다`].filter(Boolean).join(', '); $('#bkCmd').hidden = !web.length; $('#bkGet').textContent = P.length === 1 ? '받기' : `${P.length}개 받기`; }
+  $('#bkClear').addEventListener('click', () => { pick.clear(); $$('.cell').forEach(b => b.setAttribute('aria-pressed', 'false')); basket(); });
+  $('#bkCmd').addEventListener('click', async () => { const t = [...pick.values()].filter(p => p.d).map(p => `curl -L -C - -O "${p.d.url}"`).join('\n'); try { await navigator.clipboard.writeText(t); toast('터미널에 붙여 넣으면 차례로 받습니다. 끊겨도 이어 받습니다.'); } catch { toast('복사하지 못했습니다'); } });
+  $('#bkGet').addEventListener('click', async e => {
+    const btn = e.currentTarget, P = [...pick.values()]; let list = false; btn.disabled = true; const { exportPlan } = await import('./map.js');
+    try { if (!window.claude?.use) for (const p of P.filter(p => p.d)) { const a = el('a', { href: p.d.url, rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 900)); }
+      const by = new Map(); for (const p of P.filter(p => !p.d)) by.set(p.m, [...(by.get(p.m) || []), p.k]); for (const [m, ks] of by) { btn.textContent = `${m.floor} 도면 만드는 중`; pl ??= new Planner(); await pl.load(m); const r = await pl.plan({ ...m.opts }); for (const k of ks) { await exportPlan(k, { name: m.source, title: mapName(m), note: `3D 지도(${m.algo})에서 바닥 위 ${m.opts.lo.toFixed(1)}–${m.opts.hi.toFixed(1)} m를 잘라 만든 도면. Go2-3D Mapping, CC BY-NC 4.0`, shapes: r.shapes, planner: pl }); await new Promise(r => setTimeout(r, 300)); } } const web = P.filter(p => p.d); if (web.length && (web.length > 1 || window.claude?.use)) { $('#bkLinks').replaceChildren(...web.map(p => el('li', {}, el('a', { href: p.d.url, target: '_blank', rel: 'noopener' }, el('span', { text: p.d.name }), el('span', { text: bytes(p.d.bytes) }))))); list = true; toast('시작되지 않은 파일은 목록에서 이름을 눌러 받으세요'); } else if (web.length) toast('내려받기를 시작했습니다'); } catch (x) { toast(x.message || '받지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
+    btn.disabled = false; basket(); $('#bkLinks').hidden = !list;
+  });
+  return {};
+}
