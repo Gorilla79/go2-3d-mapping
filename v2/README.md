@@ -25,13 +25,16 @@
 | `js/app.js`, `js/shell.js`, `js/search.js`, `js/i18n.js` | 화면 전환, 바닥글과 메뉴, 찾기, 언어 |
 | `js/home.js` | 첫 화면 이야기 |
 | `js/map.js`, `js/stage.js`, `js/planview.js` | 지도 화면, 3D, 2D |
-| `js/plan.js`, `js/plan.worker.js`, `js/parse.js` | 3D를 2D로 바꾸는 계산, SVG·DXF·PGM 저장, 내 파일 읽기 |
+| `js/plan.js`, `js/plan.worker.js`, `js/parse.js` | 3D를 2D로 바꾸는 계산, SVG·DXF 저장, 내 파일 읽기 |
+| `js/edit.js`, `js/grid.js` | 2D 도면 고치기 화면, 칸 지도 계산과 PGM·YAML 읽기와 쓰기 |
 | `js/simcore.js`, `js/sim.js` | 시뮬레이션 계산과 화면 |
 | `js/learn.js`, `js/labs.js`, `js/labmath.js`, `js/quick.js`, `js/figs.js` | 강의, 만지는 그림, 그 계산, 여섯 단계, 설명 그림 |
 | `js/doc.js`, `js/robot.js`, `js/download.js` | 방법과 자료, 로봇, 내려받기 |
 | `js/view3.js`, `js/world3.js`, `js/dog.js` | 3D 그리기, 실내 장면, 로봇 모형과 걸음 |
 
 강의 주소는 `#learn-0`부터 `#learn-18`, 실험은 `#sim-first`, `#sim-drift`, `#sim-match`, `#sim-loop`, `#sim-people`입니다.
+지도 주소 뒤에 `-2d`를 붙이면 도면, `-edit`를 붙이면 고치기 화면이 열립니다(예: `#map-info-4f-liosam-edit`).
+고친 내용은 보는 사람의 브라우저(localStorage의 `go2-edit:`)에만 남고 서버로 보내지 않습니다.
 `?lang=en`을 붙이면 영어로 열립니다.
 
 ## 지도를 추가했을 때

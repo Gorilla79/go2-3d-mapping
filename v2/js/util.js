@@ -60,6 +60,12 @@ export function zip(files) {
   return new Blob([...out, ...dir, e.buffer], { type: 'application/zip' });
 }
 
+/** ZIP 풀기 → [[이름, 내용], …]. 우리가 저장한 묶음과 보통 압축(deflate)을 읽는다 */
+export async function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length), out = []; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw Error('ZIP 파일을 읽지 못했습니다'); let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i > 0 && v.getUint32(p, true) === 0x02014b50; i--) { const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)), s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), d = b.subarray(s, s + size); p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); if (name.endsWith('/') || /(^|\/)(__MACOSX|\._)/.test(name)) continue; out.push([name, how ? new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : d]); } return out;
+}
+
 /** 화면 크기와 선명도에 맞춰 캔버스를 준비한다 */
 export function fitCanvas(c, draw) { const ro = new ResizeObserver(() => { const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; c.width = Math.round(w * r); c.height = Math.round(h * r); draw(c.getContext('2d'), w, h, r); }); ro.observe(c); return () => { const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (w && h) { if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } draw(c.getContext('2d'), w, h, r); } }; }
 

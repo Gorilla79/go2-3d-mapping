@@ -112,7 +112,7 @@ export function buildColumns(p, { res = 0.05, angle = null, flatFloor = null } =
 }
 
 // ---- 칸 그림 도구 ----
-function boxDilate(m, w, h, r) { // 정사각형 팽창, 누적합으로 O(N)
+export function boxDilate(m, w, h, r) { // 정사각형 팽창, 누적합으로 O(N)
   const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) { let c = 0; const b = y * w; for (let x = 0; x < Math.min(r, w); x++) c += m[b + x]; for (let x = 0; x < w; x++) { if (x + r < w) c += m[b + x + r]; if (x - r - 1 >= 0) c -= m[b + x - r - 1]; t[b + x] = c > 0 ? 1 : 0; } }
   for (let x = 0; x < w; x++) { let c = 0; for (let y = 0; y < Math.min(r, h); y++) c += t[y * w + x]; for (let y = 0; y < h; y++) { if (y + r < h) c += t[(y + r) * w + x]; if (y - r - 1 >= 0) c -= t[(y - r - 1) * w + x]; o[y * w + x] = c > 0 ? 1 : 0; } }
@@ -286,7 +286,7 @@ export function shapes(q) {
 export const pathOf = (polys, H) => polys.map(l => 'M' + l.map(([x, y]) => `${+x.toFixed(2)} ${+(H - y).toFixed(2)}`).join('L') + 'Z').join('');
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const PAPER = { white: { bg: '#ffffff', room: '#e1ecee', wall: '#12343f', line: '#b9cbd0', ink: '#12343f' }, blue: { bg: '#12476b', room: '#1b5780', wall: '#ffffff', line: '#5f93b5', ink: '#e8f3fa' }, plain: { bg: '#ffffff', room: '#ffffff', wall: '#000000', line: '#cccccc', ink: '#000000' } };
+export const PAPER = { white: { bg: '#ffffff', room: '#e1ecee', wall: '#12343f', line: '#b9cbd0', ink: '#12343f' }, blue: { bg: '#12476b', room: '#1b5780', wall: '#ffffff', line: '#5f93b5', ink: '#e8f3fa' }, plain: { bg: '#ffffff', room: '#ffffff', wall: '#000000', line: '#cccccc', ink: '#000000' }, pgm: { bg: '#cdcdcd', room: '#fefefe', wall: '#000000', line: '#a9a9a9', ink: '#111111' } };
 
 /** 축척자와 제목이 들어간 SVG 도면. 1 단위 = 1 m */
 export function toSVG(s, { title = '', note = '', paper = 'white', grid = true, pxPerM = 20 } = {}) {
@@ -302,17 +302,4 @@ export function toSVG(s, { title = '', note = '', paper = 'white', grid = true, 
 export function toDXF(s) {
   const pl = (l, layer) => `0\nPOLYLINE\n8\n${layer}\n66\n1\n70\n1\n` + l.map(([x, y]) => `0\nVERTEX\n8\n${layer}\n10\n${x}\n20\n${y}\n`).join('') + `0\nSEQEND\n8\n${layer}\n`;
   return `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n6\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n2\n0\nLAYER\n2\nWALL\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nLAYER\n2\nROOM\n70\n0\n62\n4\n6\nCONTINUOUS\n0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n` + s.walls.concat(s.rest).map(l => pl(l, 'WALL')).join('') + s.room.map(l => pl(l, 'ROOM')).join('') + '0\nENDSEC\n0\nEOF\n';
-}
-
-/** ROS 2 Nav2용 PGM + YAML. 원래 지도 좌표계(회전 전)로 되돌려 저장하므로 기존 궤적·위치 추정 좌표와 맞는다. */
-export function toPGM(q, name) {
-  const { res, angle, u0, v0, w, h, box, wall, room } = q, c = Math.cos(angle), s = Math.sin(angle);
-  const P = [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]].map(([x, y]) => { const u = u0 + x * res, v = v0 + y * res; return [u * c - v * s, u * s + v * c]; });
-  const ox = Math.floor(Math.min(...P.map(a => a[0])) - 1), oy = Math.floor(Math.min(...P.map(a => a[1])) - 1), W = Math.ceil((Math.max(...P.map(a => a[0])) + 1 - ox) / res), H = Math.ceil((Math.max(...P.map(a => a[1])) + 1 - oy) / res);
-  const head = new TextEncoder().encode(`P5\n# ${name} ${res} m/cell\n${W} ${H}\n255\n`), out = new Uint8Array(head.length + W * H); out.set(head); out.fill(205, head.length);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const X = ox + (i + 0.5) * res, Y = oy + (j + 0.5) * res, x = Math.floor((X * c + Y * s - u0) / res), y = Math.floor((-X * s + Y * c - v0) / res);
-    if (x < 0 || y < 0 || x >= w || y >= h) continue; const k = y * w + x; if (wall[k]) out[head.length + (H - 1 - j) * W + i] = 0; else if (room[k]) out[head.length + (H - 1 - j) * W + i] = 254;
-  }
-  return { pgm: out, W, H, yaml: `image: ${name}.pgm\nmode: trinary\nresolution: ${res}\norigin: [${ox.toFixed(3)}, ${oy.toFixed(3)}, 0.0]\nnegate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.19\n` };
 }

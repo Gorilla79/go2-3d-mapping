@@ -71,10 +71,14 @@
   <h1 class="sr">지도</h1>
   <aside class="rail" aria-label="지도 고르기"><div id="floors"></div>
     <div class="own"><b>내 3D 지도 바꾸기</b><p>NPY, PLY, PCD, XYZ 파일을 2D 도면으로 바꿉니다. 파일은 이 브라우저 안에서만 처리됩니다.</p><label class="btn line small" for="ownFile">파일 열기</label><input id="ownFile" type="file" class="sr" accept=".npy,.ply,.pcd,.xyz,.txt,.csv"></div>
+    <div class="own"><b>로봇 지도 고치기</b><p>쓰던 PGM과 YAML을 함께 골라 여세요. 고친 뒤 같은 크기와 좌표로 저장합니다.</p><label class="btn line small" for="pgmFile">PGM 열기</label><input id="pgmFile" type="file" class="sr" multiple accept=".pgm,.png,.yaml,.yml,.zip"></div>
   </aside>
   <div class="stage" id="stage">
     <div class="pane" id="pane3"><canvas id="map3d" tabindex="0" aria-label="3D 점 지도. 끌어서 돌리고 휠로 확대합니다."></canvas><svg class="over" id="over3" aria-hidden="true"></svg><p class="nogl" id="nogl" hidden>이 브라우저에서는 3D를 그릴 수 없습니다. 2D 도면은 그대로 쓸 수 있습니다.</p></div>
-    <div class="pane" id="pane2" hidden><canvas id="map2d" tabindex="0" aria-label="2D 도면. 끌어서 이동하고 휠로 확대합니다."></canvas></div>
+    <div class="pane" id="pane2" hidden><canvas id="map2d" tabindex="0" aria-label="2D 도면. 끌어서 이동하고 휠로 확대합니다."></canvas>
+      <button class="editb" id="editBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.5 4a2 2 0 0 1 2.8 0l.700.700a2 2 0 0 1 0 2.800L8.5 19z M14.5 6l3.5 3.5"/></svg><span>도면 고치기</span></button>
+      <div class="etools" id="etools" role="toolbar" aria-label="고치기 도구" hidden><button data-t="hand" aria-pressed="false" aria-label="이동" data-tip="이동 (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button data-t="line" aria-pressed="false" aria-label="벽 긋기" data-tip="벽 긋기 (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17.5 17.5 6.5"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/></svg></button><button data-t="erase" aria-pressed="false" aria-label="벽 지우개" data-tip="벽 지우개 (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20h11M5.2 15.2l8.6-8.6a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L12 20H9.4l-4.2-4a.6.6 0 0 1 0-.8zM9.6 10.8l5.8 5.8"/></svg></button><button data-t="brush" aria-pressed="false" aria-label="칠하기" data-tip="칠하기 (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 4.5c-5 2-8.6 5.2-10.5 8.500l2 2c3.3-1.9 6.5-5.5 8.5-10.500zM8 14c-2.4.200-3.2 1.8-3.2 3.6 0 1-.6 1.7-1.3 2.1 3 .8 6.6-.3 6.5-3.700z"/></svg></button><button data-t="box" aria-pressed="false" aria-label="네모로 고르기" data-tip="네모로 고르기 (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M11 4h2M11 20h2M4 11v2M20 11v2"/></svg></button><button data-t="zone" aria-pressed="false" aria-label="구역 지우기와 채우기" data-tip="구역 지우기와 채우기 (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5M4 5v14h9M4 12h5M13 12h2M16 15l5 5M21 15l-5 5"/></svg></button><hr><button id="eUndo" aria-label="되돌리기" data-tip="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button id="eRedo" aria-label="다시 하기" data-tip="다시 하기 (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5.5 5.5 0 0 0 0 11h3"/></svg></button></div>
+      <div class="ebar" id="eBar" role="group" aria-label="고른 곳에 할 일" hidden></div></div>
     <div class="seg top" role="radiogroup" aria-label="보기 방식" id="modeSeg"><button role="radio" data-v="3d" aria-checked="true">3D 입체</button><button role="radio" data-v="2d" aria-checked="false">2D 도면</button><button role="radio" data-v="both" aria-checked="false" class="wide">나란히</button></div>
     <div class="quick" role="group" aria-label="화면 도구"><button id="tMeasure" aria-pressed="false" data-tip="거리 재기"><svg viewBox="0 0 24 24"><path d="M3 15 15 3l6 6L9 21z M7 11l2 2M10 8l3 3M13 5l2 2"/></svg></button><button id="tShot" data-tip="화면 저장"><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="tLink" data-tip="이 시점 주소 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></button><button id="tFull" data-tip="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <dl class="title-block map-tb" id="mapTb"><div><dt id="mapSub"></dt><dd id="mapTitle">정보관 4층</dd></div><div><dt>크기</dt><dd id="tbSize"></dd></div><div><dt>원본 점</dt><dd id="tbPts"></dd></div></dl>
@@ -95,10 +99,11 @@
       <details id="mapInfo"><summary>이 지도 정보</summary><div id="mapInfoBody"></div></details>
     </section>
     <section id="panel2" hidden>
+      <div id="convert">
       <h2>2D 도면 만들기</h2>
       <div class="presets" role="radiogroup" aria-label="쓰임새" id="presets">
         <button role="radio" data-p="clean" aria-checked="true"><b>깔끔한 도면</b><span>벽을 곧게 펴고 잡음을 지웁니다</span></button>
-        <button role="radio" data-p="robot" aria-checked="false"><b>로봇 주행용</b><span>낮은 장애물까지 남깁니다</span></button>
+        <button role="radio" data-p="robot" aria-checked="false"><b>로봇 주행용</b><span>걸은 길이 막히지 않게 높은 벽만 남깁니다</span></button>
         <button role="radio" data-p="raw" aria-checked="false"><b>있는 그대로</b><span>찍힌 점을 모두 보여 줍니다</span></button>
       </div>
       <div class="field"><span class="lab">벽으로 볼 높이 <output id="bandOut">0.5 – 1.8 m</output></span><div class="dual" id="band"><input id="lo" type="range" min="0" max="2.9" step="0.1" value="0.5" aria-label="아래 높이"><input id="hi" type="range" min="0.1" max="3" step="0.1" value="1.8" aria-label="위 높이"></div><small>바닥에서 잰 높이입니다. 책상 같은 낮은 물건을 빼려면 아래 값을 올리세요.</small></div>
@@ -109,9 +114,37 @@
         <label class="check" for="loose"><input type="checkbox" id="loose" checked><span>지나간 사람 자국 지우기</span></label>
         <label class="check" for="inside"><input type="checkbox" id="inside" checked><span>건물 안쪽만 남기기</span></label>
       </details>
-      <div class="field"><span class="lab">종이</span><div class="seg" role="radiogroup" aria-label="종이" id="paperSeg"><button role="radio" data-v="white" aria-checked="true">흰 도면</button><button role="radio" data-v="blue" aria-checked="false">청사진</button><button role="radio" data-v="plain" aria-checked="false">흑백</button></div></div>
+      </div>
+      <div id="toEdit"><button class="btn full" id="editBtn2">도면 고치기</button><small id="editNote">틈으로 새어 나간 바닥을 지우고, 울퉁불퉁한 벽을 펴고, 벽을 새로 그을 수 있습니다.</small></div>
+      <div id="editPane" hidden>
+        <h2>도면 고치기</h2>
+        <div class="tidy">
+          <h3>한 번에 정리</h3>
+          <div id="autos">
+            <button data-a="all" aria-pressed="false" class="all"><b>모두 정리하기</b><span>아래 네 가지를 차례로 합니다</span></button>
+            <button data-a="zones" aria-pressed="false"><b>로봇이 못 가는 구역 지우기</b><span>좁은 틈으로 새어 나간 바닥</span></button>
+            <div class="field" data-of="zones" hidden><label for="aZone">로봇이 지나갈 폭 <output id="aZoneOut"></output></label><input id="aZone" type="range" min="0.2" max="1.5" step="0.1" value="0.5"><small>이보다 좁은 틈 너머는 갈 수 없는 곳으로 봅니다. 닫힌 문 너머를 남기려면 먼저 지우개로 문을 여세요.</small></div>
+            <button data-a="bits" aria-pressed="false"><b>떠 있는 조각 지우기</b><span>바닥 한가운데 남은 점</span></button>
+            <div class="field" data-of="bits" hidden><label for="aBits">이보다 작은 조각 <output id="aBitsOut"></output></label><input id="aBits" type="range" min="0.1" max="3" step="0.1" value="0.8"><small>의자 다리나 가는 기둥도 지워질 수 있으니 확인하고 적용하세요.</small></div>
+            <button data-a="edges" aria-pressed="false"><b>열린 가장자리 막기</b><span>벽 없이 끝난 바닥에 벽 세우기</span></button>
+            <div class="field" data-of="edges" hidden><small>로봇이 재지 못한 곳에 세우는 벽이라 실제와 다를 수 있습니다.</small></div>
+            <button data-a="square" aria-pressed="false"><b>벽 곧게 펴기</b><span>울퉁불퉁한 벽을 반듯하게</span></button>
+          </div>
+        </div>
+        <div class="tool-o"><h3 id="eName"></h3><p id="eHint"></p>
+          <div class="field" data-for="brush"><span class="lab">무엇으로 칠할지</span><div class="seg" role="radiogroup" aria-label="무엇으로 칠할지" id="ePaint"><button role="radio" data-v="2" aria-checked="false">벽</button><button role="radio" data-v="1" aria-checked="true">빈 바닥</button><button role="radio" data-v="0" aria-checked="false">바깥</button></div></div>
+          <div class="field" data-for="brush"><label for="eBr">붓 크기 <output id="eBrOut"></output></label><input id="eBr" type="range" min="0.05" max="3" step="0.05" value="0.4"></div>
+          <div class="field" data-for="erase"><label for="eEr">지우개 크기 <output id="eErOut"></output></label><input id="eEr" type="range" min="0.1" max="3" step="0.05" value="0.5"></div>
+          <div class="field" data-for="zone"><label for="eGap">막힌 것으로 볼 틈 <output id="eGapOut"></output></label><input id="eGap" type="range" min="0.1" max="3" step="0.1" value="0.8"><small>한 구역이 너무 넓게 잡히면 값을 올리세요.</small></div>
+        </div>
+        <div class="field"><label for="eTh">새 벽 두께 <output id="eThOut"></output></label><input id="eTh" type="range" min="0.1" max="0.5" step="0.05" value="0.15"></div>
+        <p class="stat"><span id="eCount"></span><br>이 브라우저에 저절로 저장됩니다.</p>
+        <div class="two-b"><button class="btn line" id="eReset">처음으로</button><button class="btn" id="eDone">고치기 끝내기</button></div>
+      </div>
+      <div class="field"><span class="lab">종이</span><div class="seg" role="radiogroup" aria-label="종이" id="paperSeg"><button role="radio" data-v="white" aria-checked="true">흰 도면</button><button role="radio" data-v="blue" aria-checked="false">청사진</button><button role="radio" data-v="plain" aria-checked="false">흑백</button><button role="radio" data-v="pgm" aria-checked="false">PGM</button></div></div>
       <label class="check" for="gridOn"><input type="checkbox" id="gridOn" checked><span>눈금 보기</span></label>
       <label class="check" for="ghost"><input type="checkbox" id="ghost"><span>원래 점 겹쳐 보기</span></label>
+      <label class="check" id="walkRow" for="walk"><input type="checkbox" id="walk"><span>로봇이 걸은 길 겹쳐 보기</span></label>
       <p class="stat" id="planStat"></p>
       <h3>저장</h3>
       <div class="exports"><button data-x="png"><b>PNG</b>문서와 발표</button><button data-x="svg"><b>SVG</b>편집과 인쇄</button><button data-x="dxf"><b>DXF</b>캐드</button><button data-x="nav"><b>PGM+YAML</b>ROS 2 Nav2</button></div>
