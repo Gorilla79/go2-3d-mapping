@@ -12,7 +12,7 @@ async function go() {
   title(t && T(t)); if (!same) { scrollTo({ top: 0, behavior: 'instant' }); for (const k in live) k !== box && live[k]?.hide?.(); }
   try { live[box] ??= await import(mod).then(m => m.init()); if (cur === box) await live[box]?.show?.(arg, v); } catch (e) { console.error(e); toast(T('화면을 불러오지 못했습니다. 새로 고침해 주세요.')); }
 }
-await ready(); translate(document.body); foot(); subnav($('#v-download .sub'), 'data', 'download');
+await ready(); translate(document.body); foot(); subnav($('#v-download .sub'), 'data', 'download'); import('./menu.js').then(m => m.initMenu());
 const L = $('#langBtn'); L.textContent = lang === 'en' ? '한국어' : 'EN'; L.lang = lang === 'en' ? 'ko' : 'en'; L.setAttribute('aria-label', lang === 'en' ? '한국어로 보기' : 'View in English'); L.addEventListener('click', () => setLang(lang === 'en' ? 'ko' : 'en'));
 const find = async () => (await import('./search.js')).open(); $('#findBtn').addEventListener('click', find); addEventListener('keydown', e => { if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) { e.preventDefault(); find(); } });
 addEventListener('hashchange', go); go();
