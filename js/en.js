@@ -963,5 +963,11 @@ export default {
   "지도 17장의 원본, 걸은 길, 2D 도면 가운데 필요한 것만 골라 받습니다.": "Pick only what you need from the 17 maps: originals, walked paths and 2D plans.",
   "필드와 좌표계, 층마다 처리한 내용과 남은 한계를 정리했습니다.": "Fields and frames, plus the processing and remaining limits of every floor.",
   "결과를 다시 만들 때 필요한 좌표계, 센서 위치, 설정을 모았습니다.": "The frames, sensor placement and settings you need to reproduce the results.",
-  "다른 도구에서 지도를 불러 쓰는 방법과 주의할 점입니다.": "How to load the maps in other tools, and what to watch out for."
+  "다른 도구에서 지도를 불러 쓰는 방법과 주의할 점입니다.": "How to load the maps in other tools, and what to watch out for.",
+  "세 건물 13개 층을 로봇이 걸으며 잰 3D 지도 17장입니다.": "Seventeen 3D maps of 13 floors in three buildings, measured by a walking robot.",
+  "지도 17장 모두 보기": "See all 17 maps",
+  "같은 걸음, 같은 레이저로 세 방법이 지도를 그리는 모습을 나란히 봅니다.": "Watch three methods draw a map side by side, from the same steps and the same laser.",
+  "그림을 만지며 배우는 19강입니다. 쉬운 설명과 수식까지 푼 설명을 골라 읽습니다.": "Nineteen lessons built around figures you can touch. Read the plain explanation or the one with the maths.",
+  "이 데이터셋을 만든 로봇과 센서, 그리고 두 가지 알고리즘입니다.": "The robot, the sensors and the two algorithms behind this dataset.",
+  "지도 17장의 원본과 도면, 그리고 그것을 쓰는 방법입니다.": "The originals and plans of all 17 maps, and how to use them."
 };
