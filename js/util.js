@@ -12,7 +12,7 @@ export const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 export const bytes = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n >= 1e8 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1)) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 export const num = n => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
 /** 이 사이트 폴더 바깥(저장소 뿌리)에 있는 웹용 원본 파일 */
-export const ROOT = '../';
+export const ROOT = 'v1/'; // 이전 사이트(v1)의 파일: FAST-LIO 지도의 낮음·높음 밀도 파일 등
 
 const cache = new Map();
 export const json = u => { if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (!r.ok) throw Error(`${u}: ${r.status}`); return r.json(); }).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
