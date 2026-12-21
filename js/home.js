@@ -78,13 +78,49 @@ async function scene(m) {
   return api;
 }
 
+// 첫 화면의 층 쌓기 그림. 층마다 바닥 모양이 5층과 가장 많이 겹치도록 옆(off)과 앞뒤(dy)로 옮기고,
+// 화면에서 층끼리 겹치지 않을 만큼만 위아래 간격을 둔다. 이 그림에서는 층마다 이어진 본체만 그린다(지도 화면에는 모두 있다).
+const TOWER = { off: { '1F': 8.6, '2F': 30.0, '3F': 0.0, '4F': 0.4, '5F': 0.4, '6F': 0.4, '7F': 0.4, '8F': 0.2, '9F': 0.4 }, dy: { '1F': -25.75, '2F': -13.55, '3F': -13.75, '4F': -13.75, '5F': -13.75, '6F': -13.75, '7F': -13.75, '8F': -13.75, '9F': -13.75 }, min: Infinity, gap: 3.2, lift: 2.4 }; // min: 본체 말고도 남길 방의 넓이(m²). 벽 없이 바닥만 보이는 조각이 어색해서 본체만 그린다
+const polysOf = d => d.split('Z').map(s => s.trim()).filter(Boolean).map(s => s.slice(1).split('L').map(q => q.trim().split(/\s+/).map(Number)));
+const ringArea = p => Math.abs(p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0)) / 2;
+const boxOf = p => p.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9]);
+const inRing = (p, [x, y]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [u, v] = p[j]; if ((b > y) !== (v > y) && x < (u - a) * (y - b) / (v - b) + a) c = !c; } return c; };
+const nearRing = (p, [x, y], r) => { for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [u, v] = p[j], dx = u - a, dy = v - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(a + t * dx - x, b + t * dy - y) <= r) return true; } return false; };
+const toD = L => L.map(p => 'M' + p.map(([x, y]) => `${+x.toFixed(2)} ${+y.toFixed(2)}`).join('L') + 'Z').join('');
+function towerShape(m) {
+  // 바닥: 짝수-홀수 채우기라서 몇 겹 안에 들어 있는지로 바깥 테두리와 구멍을 나눈다. 본체와 큰 방만 남긴다.
+  const R = polysOf(m.room).map(p => ({ p, a: ringArea(p), b: boxOf(p) }));
+  const holds = (o, r) => o !== r && o.a > r.a && r.p[0][0] >= o.b[0] && r.p[0][0] <= o.b[2] && r.p[0][1] >= o.b[1] && r.p[0][1] <= o.b[3] && inRing(o.p, r.p[0]);
+  for (const r of R) r.d = R.filter(o => holds(o, r)).length;
+  const big = Math.max(...R.map(r => r.a)), keep = R.filter(r => r.d % 2 === 0 && (r.a === big || r.a >= TOWER.min));
+  const room = [...keep, ...R.filter(r => r.d % 2 === 1 && keep.some(o => holds(o, r)))];
+  // 벽: 남긴 바닥 안이나 그 가장자리 0.6 m 안에 닿는 것만
+  const touch = q => keep.some(o => q[0] >= o.b[0] - 0.6 && q[0] <= o.b[2] + 0.6 && q[1] >= o.b[1] - 0.6 && q[1] <= o.b[3] + 0.6 && (inRing(o.p, q) || nearRing(o.p, q, 0.6)));
+  const walls = polysOf(m.walls).filter(p => p.filter((_, i) => i % Math.max(1, Math.floor(p.length / 8)) === 0).some(touch));
+  return { room: toD(room.map(r => r.p)), walls: toD(walls), pts: [...room.flatMap(r => r.p), ...walls.flat()] };
+}
 function tower(M) {
-  const S = $('#tower'), pick = ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'].map(f => M.find(m => m.building === 'info' && m.floor === f && (m.algo === 'LIO-SAM' || !M.some(q => q.building === 'info' && q.floor === f && q.algo === 'LIO-SAM'))));
-  // 층마다 바닥 모양이 5층과 가장 많이 겹치도록 옮긴 값(m): off는 옆으로, base는 도면 아래 끝의 자리
-  const off = {'1F': 8.6, '2F': 30.0, '3F': 0.0, '4F': 0.4, '5F': 0.4, '6F': 0.4, '7F': 0.4, '8F': 0.2, '9F': 0.4}, base = {'1F': 12.15, '2F': 24.35, '3F': 27.15, '4F': 14.2, '5F': 5.2, '6F': 8.9, '7F': 0.45, '8F': 0.5, '9F': 0.4}, gap = 15, n = pick.length, drop = k => (k < 2 ? 9 : 0), N = 9;
-  S.setAttribute('viewBox', `-13 -8 132 ${n * gap + 30}`);
-  S.innerHTML = pick.map((m, k) => { const y = (n - 1 - k) * gap + 12 + drop(k), [W, H] = m.size, ox = off[m.floor], oy = base[m.floor] - H, mt = `matrix(.97 .1 -.5 .46 ${ox + 12} ${y})`, up = Array.from({ length: N }, (_, i) => `<path class="w${i === N - 1 ? ' t' : ''}" style="--i:${i}" fill-rule="evenodd" transform="translate(0 ${-i * 0.24}) ${mt} translate(0 ${oy})" d="${m.walls}"/>`).join('');
-    return `<a href="#map-${m.id}" tabindex="0" aria-label="${T('정보관')} ${floorName(m)}"><rect class="hit" x="-12" y="${y - 10}" width="130" height="${gap}"/><path class="sh" fill-rule="evenodd" transform="translate(1.2 1.6) ${mt} translate(0 ${oy})" d="${m.room}"/><path class="fl" fill-rule="evenodd" transform="${mt} translate(0 ${oy})" d="${m.room}"/>${up}<text x="-12" y="${y + 3}">${floorName(m)}</text></a>`; }).reverse().join('');
+  const S = $('#tower'), N = 9, { off, dy, gap, lift } = TOWER, rows = [];
+  const pick = ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'].map(f => M.find(m => m.building === 'info' && m.floor === f && (m.algo === 'LIO-SAM' || !M.some(q => q.building === 'info' && q.floor === f && q.algo === 'LIO-SAM')))).filter(Boolean);
+  // 화면 좌표: X = .97x − .5(y+dy) + off + 12, Y = .1x + .46(y+dy) + 쌓은 높이. 1 단위 칸마다 층의 위·아래 끝을 잰다.
+  for (const m of pick) {
+    const sh = towerShape(m), ox = off[m.floor] + 12, oy = dy[m.floor], top = {}, bot = {};
+    for (const [x, y] of sh.pts) { const X = Math.round(.97 * x - .5 * (y + oy) + ox), Y = .1 * x + .46 * (y + oy); top[X] = Math.min(top[X] ?? 1e9, Y - lift); bot[X] = Math.max(bot[X] ?? -1e9, Y + 1.8); }
+    const xs = Object.keys(top).map(Number), west = Math.min(...xs), near = xs.filter(X => X <= west + 10);
+    rows.push({ m, sh, ox, oy, top, bot, lo: Math.min(...Object.values(top)), hi: Math.max(...Object.values(bot)), lab: near.reduce((a, X) => a + (top[X] + bot[X]) / 2, 0) / near.length });
+  }
+  // 맨 위층부터 아래로: 위층의 아래 끝과 아래층의 위 끝이 같은 칸에서 gap 이상 떨어지게 둔다
+  let y = 0; rows.at(-1).y = 0;
+  for (let k = rows.length - 2; k >= 0; k--) {
+    const U = rows[k + 1], L = rows[k]; let need = -1e9;
+    for (const X in L.top) if (X in U.bot) need = Math.max(need, U.y + U.bot[X] - L.top[X] + gap);
+    for (const X in L.top) for (const d of [-2, -1, 1, 2]) if ((+X + d) in U.bot) need = Math.max(need, U.y + U.bot[+X + d] - L.top[X] + gap);
+    L.y = Math.max(need, U.y + 8);
+  }
+  const lo = Math.min(...rows.map(r => r.y + r.lo)), hi = Math.max(...rows.map(r => r.y + r.hi));
+  S.setAttribute('viewBox', `-13 ${(lo - 4).toFixed(1)} 132 ${(hi - lo + 8).toFixed(1)}`);
+  S.innerHTML = rows.map(({ m, sh, ox, oy, y, lo, hi, lab }) => { const mt = `matrix(.97 .1 -.5 .46 ${ox} ${y.toFixed(2)})`, up = Array.from({ length: N }, (_, i) => `<path class="w${i === N - 1 ? ' t' : ''}" style="--i:${i}" fill-rule="evenodd" transform="translate(0 ${-i * 0.24}) ${mt} translate(0 ${oy})" d="${sh.walls}"/>`).join('');
+    return `<a href="#map-${m.id}" tabindex="0" aria-label="${T('정보관')} ${floorName(m)}"><rect class="hit" x="-12" y="${(y + lo - 1).toFixed(1)}" width="130" height="${(hi - lo + 2).toFixed(1)}"/><path class="sh" fill-rule="evenodd" transform="translate(1.2 1.6) ${mt} translate(0 ${oy})" d="${sh.room}"/><path class="fl" fill-rule="evenodd" transform="${mt} translate(0 ${oy})" d="${sh.room}"/>${up}<text x="-12" y="${(y + lab + 2).toFixed(1)}">${floorName(m)}</text></a>`; }).reverse().join('');
   $('#others').innerHTML = M.filter(m => m.building !== 'info').map(m => `<a href="#map-${m.id}"><span>${bldName(m)} ${floorName(m)}</span>${planPic(m)}</a>`).join('') + `<a class="go" href="#map">${T('열일곱 장 모두 보기')}</a>`;
 }
 

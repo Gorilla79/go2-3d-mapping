@@ -699,7 +699,6 @@ export default {
   "지금 보이는 곳": "Now showing",
   "시작과 끝의 차이": "Start-to-end gap",
   "정보관 층별 도면": "Floor plans of the Information Building",
-  "3D 지도에서 뽑은 실제 도면입니다. 층마다 좌표가 따로라서 보기 좋게 맞춰 쌓았습니다.": "Real plans extracted from the 3D maps. Each floor has its own coordinates, so they are lined up here for display.",
   "로봇은 자기가 어디 있는지 모릅니다": "The robot does not know where it is",
   "걸으면서 지도를 그리고, 그 지도로 다시 자기 위치를 찾습니다. 같은 복도를 한 바퀴 돈 기록을 두 가지 방법으로 그렸습니다. 가운데 선을 끌어 보세요.": "It draws a map while walking, then finds itself on that same map. These are two drawings of one loop around the same corridor. Drag the line in the middle.",
   "왼쪽은 걸음만 세어 벽이 겹겹이 어긋난 지도, 오른쪽은 바로잡아 복도가 닫힌 지도": "On the left, a map from steps alone with walls doubled and misaligned. On the right, the corrected map with a closed corridor",
@@ -969,5 +968,6 @@ export default {
   "같은 걸음, 같은 레이저로 세 방법이 지도를 그리는 모습을 나란히 봅니다.": "Watch three methods draw a map side by side, from the same steps and the same laser.",
   "그림을 만지며 배우는 19강입니다. 쉬운 설명과 수식까지 푼 설명을 골라 읽습니다.": "Nineteen lessons built around figures you can touch. Read the plain explanation or the one with the maths.",
   "이 데이터셋을 만든 로봇과 센서, 그리고 두 가지 알고리즘입니다.": "The robot, the sensors and the two algorithms behind this dataset.",
-  "지도 17장의 원본과 도면, 그리고 그것을 쓰는 방법입니다.": "The originals and plans of all 17 maps, and how to use them."
+  "지도 17장의 원본과 도면, 그리고 그것을 쓰는 방법입니다.": "The originals and plans of all 17 maps, and how to use them.",
+  "3D 지도에서 뽑은 실제 도면입니다. 층마다 좌표가 따로라서 보기 좋게 맞춰 쌓았고, 층마다 이어진 본체만 그렸습니다. 떨어져 있는 방은 각 층 지도에서 볼 수 있습니다.": "Real plans taken from the 3D maps. Each floor has its own coordinates, so they are aligned for display, and only the connected main body of each floor is drawn. Detached rooms are on each floor’s map."
 };
