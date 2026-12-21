@@ -5,7 +5,7 @@ import { mount, LESSON } from './labs.js';
 import { all as tex } from './tex.js';
 import { shot } from './figs.js';
 
-const GR = [['기초', '문제 정의, 센서, 좌표계, 오차 누적, 움직임 왜곡', 0, 5], ['FAST-LIO', '2F, 3F, 6F, 8F에 사용한 필터 기반 LiDAR-관성 오도메트리', 5, 12], ['LIO-SAM과 실습', '4F에 사용한 팩터 그래프 스무딩과 실제 데이터 실습', 12, 19]];
+const GR = [['기초', '문제 정의, 센서, 좌표계, 오차 누적, 움직임 왜곡', 0, 5], ['FAST-LIO', '정보관 2F, 3F, 6F, 8F의 비교용 지도에 쓴 필터 기반 LiDAR-관성 오도메트리', 5, 12], ['LIO-SAM과 실습', '13개 층 지도에 쓴 팩터 그래프 스무딩과 실제 데이터 실습', 12, 19]];
 const mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }, done = new Set(JSON.parse(mem('go2-done') || '[]')), finish = i => { done.add(i); mem('go2-done', JSON.stringify([...done])); $$(`.lnav a[href="#learn-${i}"]`).forEach(a => a.classList.add('done')); };
 let off = []; const clear = () => { off.forEach(f => f()); off = []; window.__labs = []; };
 

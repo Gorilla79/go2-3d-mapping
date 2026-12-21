@@ -3,10 +3,10 @@ import { $, $$, el, T, lang, maps, json, calm, clamp, mix, ease, fitCanvas, plan
 import { hasGL } from './view3.js';
 
 const ACTS = [
-  ['걷기', '로봇이 걷습니다', 'Go2가 4층 복도를 걷습니다. 화면의 길은 실제 주행에서 LIO-SAM이 추정한 궤적입니다.', [['기록된 자세', '4,013개'], ['걸은 시간', '401초']], '실제보다 빠르게 재생합니다. 추정한 궤적이며 참값은 아닙니다.'],
+  ['걷기', '로봇이 걷습니다', 'Go2가 4층 복도를 걷습니다. 화면의 길은 실제 주행에서 LIO-SAM이 추정한 궤적입니다.', [['기록된 자세', '4,012개'], ['걸은 시간', '401초']], '실제보다 빠르게 재생합니다. 추정한 궤적이며 참값은 아닙니다.'],
   ['재기', '레이저가 벽을 잽니다', '등 위의 센서가 돌면서 레이저 16줄을 쏘고, 빛이 닿은 곳마다 점이 찍힙니다.', [['레이저', '16줄'], ['세로로 보는 범위', '위아래 15°']], '실제 4층의 벽에 쏜 가상 빔입니다. 기록된 스캔을 재생한 것은 아닙니다.'],
   ['맞추기', '위치를 바로잡습니다', '자기 위치를 조금만 잘못 알아도 점이 벽에서 벗어납니다. 벽에 겹치도록 돌리고 옮기면, 그만큼이 곧 위치의 오차입니다.', [['벽까지 간격', '<b id="actGap">0</b> cm']], '어긋난 정도는 설명용으로 정한 값입니다.'],
-  ['쌓기', '점이 쌓여 건물이 됩니다', '바로잡은 점을 걸은 길을 따라 계속 쌓으면 층 전체의 모양이 드러납니다.', [['원본 점', '26,000,000'], ['걸은 거리', '343.3 m']], '드러나는 순서는 걸은 길에서 벽이 보이는 때를 계산한 것이고, 원래 스캔 순서와 다를 수 있습니다.'],
+  ['쌓기', '점이 쌓여 건물이 됩니다', '바로잡은 점을 걸은 길을 따라 계속 쌓으면 층 전체의 모양이 드러납니다.', [['2 cm 지도의 점', '13,444,745'], ['걸은 거리', '268.4 m']], '드러나는 순서는 걸은 길에서 벽이 보이는 때를 계산한 것이고, 원래 스캔 순서와 다를 수 있습니다.'],
   ['도면', '위에서 보면 도면입니다', '벽 높이만 남기고 내려다보면 바로 쓸 수 있는 2D 도면이 됩니다. 모든 층을 이 자리에서 바꾸고, 고치고, 저장할 수 있습니다.', null, '']];
 
 export async function init() {
@@ -32,8 +32,8 @@ async function scene(m) {
   // 걸은 길: 거리 s(0~1) → 위치와 방향
   const P = m.path, n = P.length / 2, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(P[2 * i] - P[2 * i - 2], P[2 * i + 1] - P[2 * i - 1])); const total = L[n - 1]; const at = s => { const d = clamp(s, 0, 1) * total; let a = 0, b = n - 1; while (b - a > 1) { const c = (a + b) >> 1; L[c] <= d ? a = c : b = c; } const t = (d - L[a]) / Math.max(1e-6, L[b] - L[a]); return [mix(P[2 * a], P[2 * b], t), mix(P[2 * a + 1], P[2 * b + 1], t)]; }, frac = s => { const d = clamp(s, 0, 1) * total; let a = 0, b = n - 1; while (b - a > 1) { const c = (a + b) >> 1; L[c] <= d ? a = c : b = c; } return (a + (d - L[a]) / Math.max(1e-6, L[b] - L[a])) / (n - 1); }, pose = s => { const a = at(s - 0.0022), b = at(s + 0.0022), c = at(s); return [c[0], c[1], Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   st.setMap(m); st.u.uLit.value = 1; st.u.uNow.value = 0; st.grow(0); st.melt(0);
-  // 로봇은 4층의 가장 긴 직선 복도(약 77 m)를 앞으로만 걷는다
-  const S1 = 0.545, S2 = 0.822, soft = (s, r = 0.008) => { let x = 0, y = 0; for (let i = -3; i <= 3; i++) { const q = at(s + r * i / 3); x += q[0] / 7; y += q[1] / 7; } return [x, y]; }, lane = s => { const p = soft(s), a = soft(s - 0.009), b = soft(s + 0.009); return [p[0], p[1], Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+  // 로봇은 4층의 가장 긴 직선 복도(약 74 m)를 앞으로만 걷는다
+  const S1 = 0.538, S2 = 0.819, soft = (s, r = 0.008) => { let x = 0, y = 0; for (let i = -3; i <= 3; i++) { const q = at(s + r * i / 3); x += q[0] / 7; y += q[1] / 7; } return [x, y]; }, lane = s => { const p = soft(s), a = soft(s - 0.009), b = soft(s + 0.009); return [p[0], p[1], Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   const sun = new THREE.DirectionalLight(lin('#ffe9cc'), 2.3); st.gl.shadowMap.enabled = true; st.gl.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; st.scene.add(sun, sun.target, new THREE.HemisphereLight(lin('#dcecf0'), lin('#17333c'), 0.42)); st.scene.environmentIntensity = 0.75;
   // 그림자 지도는 로봇을 따라가되 한 칸 단위로만 움직여 그림자가 떨리지 않는다
   const so = new THREE.Vector3(5, -4, 11), sz = so.clone().normalize(), sxv = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), sz).normalize(), syv = new THREE.Vector3().crossVectors(sz, sxv), sv = new THREE.Vector3(), light = (x, y) => { const g = 18 / 2048, u = Math.round((x * sxv.x + y * sxv.y) / g) * g, v = Math.round((x * syv.x + y * syv.y) / g) * g, w = x * sz.x + y * sz.y; sv.set(0, 0, 0).addScaledVector(sxv, u).addScaledVector(syv, v).addScaledVector(sz, w); sun.target.position.copy(sv); sun.position.copy(sv).add(so); };
@@ -79,13 +79,13 @@ async function scene(m) {
 }
 
 function tower(M) {
-  const S = $('#tower'), pick = ['1F', '2F', '3F', '4F', '5F', '6F', '8F'].map(f => M.find(m => m.building === 'info' && m.floor === f && (m.algo === 'LIO-SAM' || !M.some(q => q.building === 'info' && q.floor === f && q.algo === 'LIO-SAM'))));
-  // 중앙 홀이 세로로 나란히 오도록 옆으로 옮긴 값(m)
-  const off = { '1F': [8.5, 0], '2F': [29, 0], '3F': [0, 0], '4F': [0.4, 0], '5F': [0.4, 0], '6F': [1.6, 0], '8F': [1.6, 0] }, base = { '1F': 19, '2F': 22, '3F': 20.2, '4F': 8.6, '5F': 5.2, '6F': 3, '8F': 3.2 }, gap = 18, n = pick.length, drop = k => (k < 2 ? 9 : 0), N = 9;
+  const S = $('#tower'), pick = ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'].map(f => M.find(m => m.building === 'info' && m.floor === f && (m.algo === 'LIO-SAM' || !M.some(q => q.building === 'info' && q.floor === f && q.algo === 'LIO-SAM'))));
+  // 층마다 바닥 모양이 5층과 가장 많이 겹치도록 옮긴 값(m): off는 옆으로, base는 도면 아래 끝의 자리
+  const off = {'1F': 8.6, '2F': 30.0, '3F': 0.0, '4F': 0.4, '5F': 0.4, '6F': 0.4, '7F': 0.4, '8F': 0.2, '9F': 0.4}, base = {'1F': 12.15, '2F': 24.35, '3F': 27.15, '4F': 14.2, '5F': 5.2, '6F': 8.9, '7F': 0.45, '8F': 0.5, '9F': 0.4}, gap = 15, n = pick.length, drop = k => (k < 2 ? 9 : 0), N = 9;
   S.setAttribute('viewBox', `-13 -8 132 ${n * gap + 30}`);
-  S.innerHTML = pick.map((m, k) => { const y = (n - 1 - k) * gap + 12 + drop(k), [W, H] = m.size, ox = off[m.floor][0], oy = base[m.floor] - H, mt = `matrix(.97 .1 -.5 .46 ${ox + 12} ${y})`, up = Array.from({ length: N }, (_, i) => `<path class="w${i === N - 1 ? ' t' : ''}" style="--i:${i}" fill-rule="evenodd" transform="translate(0 ${-i * 0.24}) ${mt} translate(0 ${oy})" d="${m.walls}"/>`).join('');
+  S.innerHTML = pick.map((m, k) => { const y = (n - 1 - k) * gap + 12 + drop(k), [W, H] = m.size, ox = off[m.floor], oy = base[m.floor] - H, mt = `matrix(.97 .1 -.5 .46 ${ox + 12} ${y})`, up = Array.from({ length: N }, (_, i) => `<path class="w${i === N - 1 ? ' t' : ''}" style="--i:${i}" fill-rule="evenodd" transform="translate(0 ${-i * 0.24}) ${mt} translate(0 ${oy})" d="${m.walls}"/>`).join('');
     return `<a href="#map-${m.id}" tabindex="0" aria-label="${T('정보관')} ${floorName(m)}"><rect class="hit" x="-12" y="${y - 10}" width="130" height="${gap}"/><path class="sh" fill-rule="evenodd" transform="translate(1.2 1.6) ${mt} translate(0 ${oy})" d="${m.room}"/><path class="fl" fill-rule="evenodd" transform="${mt} translate(0 ${oy})" d="${m.room}"/>${up}<text x="-12" y="${y + 3}">${floorName(m)}</text></a>`; }).reverse().join('');
-  $('#others').innerHTML = M.filter(m => m.building !== 'info').map(m => `<a href="#map-${m.id}"><span>${bldName(m)} ${floorName(m)}</span>${planPic(m)}</a>`).join('') + `<a class="go" href="#map">${T('열한 장 모두 보기')}</a>`;
+  $('#others').innerHTML = M.filter(m => m.building !== 'info').map(m => `<a href="#map-${m.id}"><span>${bldName(m)} ${floorName(m)}</span>${planPic(m)}</a>`).join('') + `<a class="go" href="#map">${T('열일곱 장 모두 보기')}</a>`;
 }
 
 async function wipe() {
@@ -96,9 +96,9 @@ async function wipe() {
 
 function two(M) {
   const row = (name, href, floors, sub, pts) => el('article', {}, el('h3', { text: name }), el('p', { class: 'sub2', text: T(sub) }), el('ul', {}, ...pts.map(t => el('li', { text: T(t) }))), el('p', { class: 'fl-l' }, ...floors.map(m => el('a', { href: `#map-${m.id}`, text: m.building === 'info' ? floorName(m) : `${bldName(m)} ${floorName(m)}` }))), el('a', { class: 'go', href, text: T`${name} 동작 원리` }));
-  $('#two').append(el('div', { class: 'side-t' }, el('h2', { text: T('두 가지 방법으로 만들었습니다') }), el('p', { text: T('층마다 어떤 프로그램으로 만든 지도인지 밝혀 둡니다. 2층과 3층은 두 방법의 결과를 나란히 비교할 수 있습니다.') })), el('div', { class: 'two-c' },
+  $('#two').append(el('div', { class: 'side-t' }, el('h2', { text: T('두 가지 방법으로 만들었습니다') }), el('p', { text: T('층마다 어떤 프로그램으로 만든 지도인지 밝혀 둡니다. 2층, 3층, 6층, 8층은 두 방법의 결과를 나란히 비교할 수 있습니다.') })), el('div', { class: 'two-c' },
     row('FAST-LIO', '#method-fastlio', M.filter(m => m.algo === 'FAST-LIO'), '지금 위치를 빠르게 고치는 필터', ['IMU가 움직임을 예측하고, 매 LiDAR 스캔이 이를 바로잡습니다.', '원시 점을 ikd-Tree 지도에 바로 맞춥니다.', '여기서 쓴 구성에는 루프 클로저가 없습니다.', 'XYZ만 있는 정제 지도로 공개합니다.']),
-    row('LIO-SAM', '#method-liosam', M.filter(m => m.algo === 'LIO-SAM'), '지나온 길 전체를 다시 푸는 그래프', ['IMU와 LiDAR 측정을 그래프 하나로 묶어 최적화합니다.', '4층 주행에서는 루프 클로저를 켰습니다.', '343.3 m를 걷고 돌아왔을 때 시작과 끝의 차이가 0.317 m였습니다.', '4층 정본 지도는 점 26,000,000개입니다.'])));
+    row('LIO-SAM', '#method-liosam', M.filter(m => m.algo === 'LIO-SAM'), '지나온 길 전체를 다시 푸는 그래프', ['IMU와 LiDAR 측정을 그래프 하나로 묶어 최적화합니다.', '4층 주행에서는 루프 클로저를 켰습니다.', '4층에서 268.4 m를 걷고 돌아왔을 때 시작과 끝의 차이가 0.338 m였습니다.', '13개 층 모두 2 cm에 한 점씩 남긴 지도로 공개합니다.'])));
 }
 
 async function course() {
