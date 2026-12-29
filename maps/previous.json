@@ -1,0 +1,144 @@
+[
+ {
+  "map": "info-1f-liosam",
+  "name": "information.1F.lio-sam.usb-2026-10-20.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.1F.lio-sam.usb-2026-10-20.npy",
+  "bytes": 498680096,
+  "sha256": "5dd314156ca043eb228ac73a847c21aebe8be28ef21f384012c83ceaa18d74a5",
+  "what": "2026-10-20 판 누적맵, 높이 색",
+  "pts": 15583749
+ },
+ {
+  "map": "info-1f-liosam",
+  "name": "information.1F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.1F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 552209611,
+  "sha256": "1734a449f33bfbaadded87e60ba6ce81103445a80cccdcfa9f05f239b2bc122a",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": "info-2f-liosam",
+  "name": "information.2F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.2F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 304965921,
+  "sha256": "8728f3130ea07ee4cae194579c0e3dece18cea0b11cbfbfbb35e9b4aa8f32ada",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": "info-3f-liosam",
+  "name": "information.3F.lio-sam.usb-2026-10-20.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.3F.lio-sam.usb-2026-10-20.npy",
+  "bytes": 989266048,
+  "sha256": "d79101da34df2d275c79ee1d039f79666e39dbd0c39506d4716454a0f3d11b2e",
+  "what": "2026-10-20 판 누적맵",
+  "pts": 30914560
+ },
+ {
+  "map": "info-3f-liosam",
+  "name": "information.3F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.3F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 1041966300,
+  "sha256": "04c3b4a7fccf1443419b92ee61115cd2f5d8a227752daa1f0b47795728ef8f02",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": "info-4f-liosam",
+  "name": "information.4F.lio-sam.release-0.1.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.4F.lio-sam.release-0.1.npy",
+  "bytes": 832000128,
+  "sha256": "a149c40f118e622cb40130a8ed8cb69e2c107fc3849145097aa5c2569f2fa131",
+  "what": "release-0.1 판 누적맵",
+  "pts": 26000000
+ },
+ {
+  "map": "info-4f-liosam",
+  "name": "information.4F.lio-sam.release-0.1.poses-liosam.npz",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.4F.lio-sam.release-0.1.poses-liosam.npz",
+  "bytes": 257566,
+  "sha256": "d300541afeebc125e3c991ec3d0241301e29a9865f50892a695c2b8ed5f3a435",
+  "what": "release-0.1 판 걸은 길"
+ },
+ {
+  "map": "info-4f-liosam",
+  "name": "information.4F.lio-sam.release-0.1.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.4F.lio-sam.release-0.1.zip",
+  "bytes": 890779673,
+  "sha256": "7c110515cc95fdb3e7dc52ba79466bff965b01329bbcb72b0cee162b1904bf02",
+  "what": "release-0.1 판 전체 묶음"
+ },
+ {
+  "map": "info-5f-liosam",
+  "name": "information.5F.lio-sam.usb-2026-10-20.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.5F.lio-sam.usb-2026-10-20.npy",
+  "bytes": 508031168,
+  "sha256": "6306cf80e3e89805e2317e5c636a2e18a32bb72c91f02034f8fe7d75176bb097",
+  "what": "2026-10-20 판 누적맵, 높이 색",
+  "pts": 15875970
+ },
+ {
+  "map": "info-5f-liosam",
+  "name": "information.5F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.5F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 559577038,
+  "sha256": "f4b931ef28329f24b000abe730ce6b5bc6eae75c674d7afa4e2507dd8302f1de",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": "eng-1f-liosam",
+  "name": "engineering.1F.lio-sam.usb-2026-10-20.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/engineering.1F.lio-sam.usb-2026-10-20.npy",
+  "bytes": 794614336,
+  "sha256": "b55bb11a746314077db5301168dfdeb8ff977673e5b6199271fe735d1c73bdff",
+  "what": "2026-10-20 판 누적맵, 높이 색",
+  "pts": 24831694
+ },
+ {
+  "map": "eng-1f-liosam",
+  "name": "engineering.1F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/engineering.1F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 847287681,
+  "sha256": "d7b394375120e68be214dada56e2520defe47bd2bfc52471e77b7f5b3c991b2e",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": "ind-1f-liosam",
+  "name": "industry-cooperation.1F.lio-sam.usb-2026-10-20.npy",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/industry-cooperation.1F.lio-sam.usb-2026-10-20.npy",
+  "bytes": 779928544,
+  "sha256": "107f0a6d61ab118cacf3c76426a723a32258b0a1900b56e11a66d00384d5fcfb",
+  "what": "2026-10-20 판 누적맵, 높이 색",
+  "pts": 24372763
+ },
+ {
+  "map": "ind-1f-liosam",
+  "name": "industry-cooperation.1F.lio-sam.usb-2026-10-20.zip",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/industry-cooperation.1F.lio-sam.usb-2026-10-20.zip",
+  "bytes": 830237274,
+  "sha256": "64e5e929665f5caddb89655c32a537d8e021f7282e330ad391e8f032b3869d15",
+  "what": "2026-10-20 판 전체 묶음"
+ },
+ {
+  "map": null,
+  "name": "engineering.SHA256SUMS",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/engineering.SHA256SUMS",
+  "bytes": 108,
+  "sha256": "40e4baff4fb0ccd0339bff4a3ffc03d010ae3659680eebbaa85f498d5152f361",
+  "what": "이전 판 체크섬 목록"
+ },
+ {
+  "map": null,
+  "name": "industry-cooperation.SHA256SUMS",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/industry-cooperation.SHA256SUMS",
+  "bytes": 117,
+  "sha256": "3ca5a9eae78ff26b31511ccef4d31b4d6337fa04ef610d78ef94df50d13c1ef5",
+  "what": "이전 판 체크섬 목록"
+ },
+ {
+  "map": null,
+  "name": "information.SHA256SUMS",
+  "url": "https://github.com/Gorilla79/go2-3d-mapping/releases/download/maps-0.1.0/information.SHA256SUMS",
+  "bytes": 961,
+  "sha256": "257d0fa30f0ab4caff89badcca80230642791a19aeabaae3b4a86f0e17d77d81",
+  "what": "이전 판 체크섬 목록"
+ }
+]
