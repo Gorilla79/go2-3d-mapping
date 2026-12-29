@@ -1045,5 +1045,6 @@ export default {
   "release-0.1 판 걸은 길": "release-0.1 trajectory",
   "release-0.1 판 전체 묶음": "release-0.1 full bundle",
   "이전 판 체크섬 목록": "Checksum list for previous versions",
-  "원본 올리는 중": "Originals uploading"
+  "원본 올리는 중": "Originals uploading",
+  "원본 체크섬 목록": "Checksums of all originals"
 };
